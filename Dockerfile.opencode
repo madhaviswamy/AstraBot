@@ -1,0 +1,32 @@
+FROM debian:stable-slim AS download
+
+ARG OPENCODE_VERSION=v1.19.4
+ARG TARGETARCH
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN case "$TARGETARCH" in \
+        arm64) ARCH=arm64 ;; \
+        amd64) ARCH=x64 ;; \
+        *) echo "unsupported arch: $TARGETARCH"; exit 1 ;; \
+    esac && \
+    curl -fsSL "https://github.com/anomalyco/opencode/releases/download/${OPENCODE_VERSION}/opencode-linux-${ARCH}.tar.gz" \
+    | tar xzf - -C /usr/local/bin opencode
+
+FROM debian:stable-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=download /usr/local/bin/opencode /usr/local/bin/opencode
+
+WORKDIR /project
+ENV XDG_DATA_HOME=/data
+
+EXPOSE 4096
+
+ENTRYPOINT ["opencode", "serve", "--port", "4096", "--hostname", "0.0.0.0"]

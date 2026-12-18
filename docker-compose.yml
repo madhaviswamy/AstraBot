@@ -1,0 +1,34 @@
+services:
+  bot:
+    image: ${IMAGE_REGISTRY:-ghcr.io/madhaviswamy}/pabot-bot:${IMAGE_TAG:-latest}
+    secrets:
+      - tg_token
+    environment:
+      - OPENCODE_DIRECTORY=/project
+      - DB_PATH=/app/data/pabot.db
+      - OPENCODE_IMAGE=${IMAGE_REGISTRY:-ghcr.io/madhaviswamy}/pabot-opencode:${IMAGE_TAG:-latest}
+      - WORKSPACE_BASE=/opt/pabot/workspaces
+      - CONTAINER_IDLE_TIMEOUT=15
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      - OTEL_SERVICE_NAME=pabot
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/pabot/workspaces:/opt/pabot/workspaces
+      - bot-data:/app/data
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+secrets:
+  tg_token:
+    file: ./tg_token.txt
+
+volumes:
+  bot-data:
